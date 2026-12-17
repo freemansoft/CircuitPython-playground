@@ -1,0 +1,8 @@
+# Host Python packages for the Blinka programs in blinka/, run on a computer
+# with an MCP2221 or a u2if board attached.
+#   pip3 install -r requirements.txt
+hidapi
+adafruit-blinka
+# Adafruit 16x2 RGB LCD + keypad: blinka/blinka_mcp2221_lcd16x2.py
+adafruit-circuitpython-charlcd
+adafruit-circuitpython-mcp230xx
