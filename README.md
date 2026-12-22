@@ -37,6 +37,33 @@ Behavior described at
 * [5110 LCD sample python program esp32c3 on Github](https://github.com/freemansoft/CircuitPython-playground/blob/main/pcd8544_5110/pcd8544_5110_ip_address_demo_esp32c3.py)
 * [5110 LCD sample python program Pico 2040 on Github](https://github.com/freemansoft/CircuitPython-playground/blob/main/pcd8544_5110/pcd8544_5110_ip_address_demo_pico.py)
 
+## Editing code on boards without a CIRCUITPY drive
+
+Some boards do not mount a CIRCUITPY drive. The ESP32-C3 (like the Seeed XIAO ESP32C3) has no USB mass storage - its USB port is a serial/JTAG interface only - while boards like the Raspberry Pi Pico and ESP32-S2/S3 do mount one. Two routes work for a drive-less board:
+
+### Thonny over serial
+
+* Install with `pip install thonny` or from https://thonny.org
+* Connect the board, then Run -> Configure Interpreter and choose "CircuitPython (generic)" plus the board's serial port
+* View -> Files shows the board's filesystem - copy `code.py`, the `.mpy` libraries into `lib/`, and font/data files to the device side
+* Thonny's shell is the board's REPL (115200 baud) - Stop or Ctrl-C interrupts the running `code.py`
+
+### Browser editor at code.circuitpython.org
+
+* Runs in Chrome or Edge with no desktop install
+* Connects over USB (WebSerial) or WiFi
+* For WiFi, write a `settings.toml` on the board (via Thonny or the REPL):
+
+```toml
+CIRCUITPY_WIFI_SSID = "your-network"
+CIRCUITPY_WIFI_PASSWORD = "your-password"
+CIRCUITPY_WEB_API_PASSWORD = "pick-a-password"
+```
+
+  then reset the board and open https://code.circuitpython.org/ to connect. ESP32-class chips only see 2.4 GHz networks.
+
+Board-specific setup: [XIAO ESP32C3 with CircuitPython](https://wiki.seeedstudio.com/xiao_esp32c3_with_circuitpython/).
+
 ## Accelerometer attached to an MCP2221
 
 `lib/adafruit_l3gd20_hacked.py` is a cloned copy of the official driver and has been updated to recognize the L3G4200D device identifier.  It is required in /lib for the MCP demo.
