@@ -22,88 +22,105 @@ import ipaddress
 print("Hello World!")
 
 #  TODO do font size math to make this work on other displays
-def display_ip_compressed(
-    display, our_address, y_position, char_width=6, char_height=10
-):
+def display_ip_compressed(display, our_address, text_row, char_width=6, char_height=10):
     """
     5x8 - font
     6x10 - pad one on the side and two on the bottom
     5 lines of text is 50 pixels or 48 vertical pixels because we don't need to pad the last row
-    writes out an IP address replacing 6 pixels wide '.' character with 4p pixels wide 2x2 square
+    writes out an IP address replacing the 6 pixels wide '.' character
+    with a 4 pixels wide zone holding a 2x2 square dot
+    each octet is placed after the previous one using its actual digit count,
+    so short octets (e.g. 192.168.0.239) flow from the left instead of leaving gaps
     Nokia display is 84x48 = 14 characters wide = 84 pixels
-    An IP address can be 3*4+3 = 15 characters
-    Each character is 6 (5+1) wide.  3 characters are 18 plus a dot is 24 wide
-    Each character is 10 (8+2) tall
+    worst case is 4 octets of 3 digits: 12*6 + 3*4 = 84 pixels
+    Each character is 6 (5+1) wide.  Each character is 10 (8+2) tall
     """
+    y_position = char_height * text_row
     display.text("              ", 0, y_position, 1)  # erase the line
-    display.rect(
-        (char_width * 3) + (4 * 0) + 1, y_position + (char_height - 5), 2, 2, 1
-    )
-    display.rect(
-        (char_width * 6) + (4 * 1) + 1, y_position + (char_height - 5), 2, 2, 1
-    )
-    display.rect(
-        (char_width * 9) + (4 * 2) + 1, y_position + (char_height - 5), 2, 2, 1
-    )
-
     if our_address:
         our_octets = str(our_address).split(".")
-        display.text(our_octets[0], (char_width * 0) + (4 * 0), y_position, 1)
-        display.text(our_octets[1], (char_width * 3) + (4 * 1), y_position, 1)
-        display.text(our_octets[2], (char_width * 6) + (4 * 2), y_position, 1)
-        display.text(our_octets[3], (char_width * 9) + (4 * 3), y_position, 1)
-
+        x_position = 0
+        for i, octet in enumerate(our_octets):
+            display.text(octet, x_position, y_position, 1)
+            x_position += len(octet) * char_width
+            if i < len(our_octets) - 1:
+                display.rect(
+                    x_position + 1, y_position + (char_height - 5), 2, 2, 1
+                )
+                x_position += 4
     display.show()
 
 
+def display_text(display, text, text_row, text_col, char_height=10, char_width=6):
+    y_position = char_height * text_row
+    display.text(text, char_width * text_col, y_position, 1)
+
+
 #################################################################
-# ESP32-C3
-# D0 is LED
-# D1 not used
-# D2 not used
-# D3 not used
-# D4 not used
-# D5 = CE
-# D6 = DC
-# D8 = SCK = CLK
-# D9 = RST
-# D10 = MOSI = D In
+# Wiring - Seeed Studio XIAO ESP32C3 (CircuitPython board: seeed_xiao_esp32c3)
+# Nokia 5110 (PCD8544) to XIAO
+#   CLK -> D8  = GPIO8  = hardware SPI SCK  = board.SCK
+#   DIN -> D10 = GPIO10 = hardware SPI MOSI = board.MOSI
+#   DC  -> D6  = GPIO21
+#   CE  -> D5  = GPIO7
+#   RST -> D4  = GPIO6  (not D9: D9 is the BOOT button / strapping pin)
+#   VCC -> 3V3 (3.3V, not 5V)   GND -> GND
+#   Backlight (optional): 3V3 through a ~47R resistor, or not connected
+# Strapping pins: GPIO2 (D0), GPIO8 (D8), GPIO9 (D9)
+# The XIAO has no user LED: the D0 blink below is a no-op (D0 = GPIO2)
 #################################################################
 
-# Show we're up using status light on D0
-led = digitalio.DigitalInOut(board.D0)
-led.direction = digitalio.Direction.OUTPUT
-led.value = 0
-for i in range(1, 4):
-    led.value = not led.value
-    time.sleep(0.1)
-    led.value = not led.value
-    time.sleep(0.1)
 
-print("Available WiFi networks:")
-for network in wifi.radio.start_scanning_networks():
-    print(
-        "\t%s\t\tRSSI: %d\tChannel: %d"
-        % (str(network.ssid, "utf-8"), network.rssi, network.channel)
-    )
-wifi.radio.stop_scanning_networks()
+def demo_esp32c3():
+    DISPLAY_LED = board.D0  # no LED on XIAO D0 - blink is a no-op
+    DISPLAY_CE = board.D5  # chip select
+    DISPLAY_DC = board.D6  # data/command
+    DISPLAY_RST = board.D4  # reset - D9 is BOOT/strapping on the XIAO
 
-# LCD setup
-spi = busio.SPI(board.SCK, MOSI=board.MOSI)
-dc = digitalio.DigitalInOut(board.D6)  # data/command
-cs = digitalio.DigitalInOut(board.D5)  # Chip select
-reset = digitalio.DigitalInOut(board.D9)  # reset
-display = adafruit_pcd8544.PCD8544(spi, dc, cs, reset)
-display.contrast = 60
-display.fill(0)
+    #################################################################
 
-# compress the width needed by putting a blank space instead of "."
-display.text("IP Address", 0, char_height * 0, 1)
-# can be too wide for screen
-our_address = wifi.radio.ipv4_address
-print("IP Address: %s" % our_address)
-display_ip_compressed(display, our_address, char_height * 1)
-display.show()
+    # Show we're up using status light on D0 (no-op on the XIAO - no LED there)
+    try:
+        led = digitalio.DigitalInOut(DISPLAY_LED)
+        led.direction = digitalio.Direction.OUTPUT
+        led.value = 0
+        for _ in range(1, 4):
+            led.value = not led.value
+            time.sleep(0.1)
+            led.value = not led.value
+            time.sleep(0.1)
+    except AttributeError:
+        # some environments don't expose the onboard LED
+        pass
+
+    print("Available WiFi networks:")
+    for network in wifi.radio.start_scanning_networks():
+        print(
+            "\t%s\t\tRSSI: %d\tChannel: %d"
+            % (str(network.ssid, "utf-8"), network.rssi, network.channel)
+        )
+    wifi.radio.stop_scanning_networks()
+
+    # LCD setup - SPI uses board.SCK (D8) and board.MOSI (D10)
+    spi = busio.SPI(board.SCK, MOSI=board.MOSI)
+    dc = digitalio.DigitalInOut(DISPLAY_DC)
+    cs = digitalio.DigitalInOut(DISPLAY_CE)
+    reset = digitalio.DigitalInOut(DISPLAY_RST)
+    display = adafruit_pcd8544.PCD8544(spi, dc, cs, reset)
+    display.contrast = 40  # 0-127, higher=darker; 40 tuned for this XIAO ESP32C3 + 5110 module (varies by module/temperature)
+    display.fill(0)
+    display.show()
+
+    # compress the width needed by putting a blank space instead of "."
+    display_text(display, "IP Address", 0, 0)
+    # can be too wide for screen
+    our_address = wifi.radio.ipv4_address
+    print("IP Address: %s" % our_address)
+    display_ip_compressed(display, our_address, 1)
+    display.show()
+
+
+demo_esp32c3()
 
 ipv4 = ipaddress.ip_address("8.8.4.4")
 

@@ -33,29 +33,27 @@ def display_ip_compressed(display, our_address, text_row, char_width=6, char_hei
     5x8 - font
     6x10 - pad one on the side and two on the bottom
     5 lines of text is 50 pixels or 48 vertical pixels because we don't need to pad the last row
-    writes out an IP address replacing 6 pixels wide '.' character with 4p pixels wide 2x2 square
+    writes out an IP address replacing the 6 pixels wide '.' character
+    with a 4 pixels wide zone holding a 2x2 square dot
+    each octet is placed after the previous one using its actual digit count,
+    so short octets (e.g. 192.168.0.239) flow from the left instead of leaving gaps
     Nokia display is 84x48 = 14 characters wide = 84 pixels
-    An IP address can be 3*4+3 = 15 characters
-    Each character is 6 (5+1) wide.  3 characters are 18 plus a dot is 24 wide
-    Each character is 10 (8+2) tall
+    worst case is 4 octets of 3 digits: 12*6 + 3*4 = 84 pixels
+    Each character is 6 (5+1) wide.  Each character is 10 (8+2) tall
     """
     y_position = char_height * text_row
     display.text("              ", 0, y_position, 1)  # erase the line
-    display.rect(
-        (char_width * 3) + (4 * 0) + 1, y_position + (char_height - 5), 2, 2, 1
-    )
-    display.rect(
-        (char_width * 6) + (4 * 1) + 1, y_position + (char_height - 5), 2, 2, 1
-    )
-    display.rect(
-        (char_width * 9) + (4 * 2) + 1, y_position + (char_height - 5), 2, 2, 1
-    )
     if our_address:
         our_octets = str(our_address).split(".")
-        display.text(our_octets[0], (char_width * 0) + (4 * 0), y_position, 1)
-        display.text(our_octets[1], (char_width * 3) + (4 * 1), y_position, 1)
-        display.text(our_octets[2], (char_width * 6) + (4 * 2), y_position, 1)
-        display.text(our_octets[3], (char_width * 9) + (4 * 3), y_position, 1)
+        x_position = 0
+        for i, octet in enumerate(our_octets):
+            display.text(octet, x_position, y_position, 1)
+            x_position += len(octet) * char_width
+            if i < len(our_octets) - 1:
+                display.rect(
+                    x_position + 1, y_position + (char_height - 5), 2, 2, 1
+                )
+                x_position += 4
     display.show()
 
 
@@ -88,7 +86,7 @@ def demo_pico():
         led = digitalio.DigitalInOut(board.LED)
         led.direction = digitalio.Direction.OUTPUT
         led.value = 0
-        for i in range(1, 4):
+        for _ in range(1, 4):
             led.value = not led.value
             time.sleep(0.1)
             led.value = not led.value

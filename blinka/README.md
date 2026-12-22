@@ -22,8 +22,8 @@ Rasperry Pi Pico U2IF pinout. The Pico U2IF has 2 I2C ports
 
 | Shell      | MCP2221 Env Configuration | U2IF Env Configuration |
 | ---------- | ------------------------- | ---------------------- |
-| Linux      | `set MCP2221=1`           | `export BLINKA_U2IF=1` |
-| Powershell | `$env:MCP2221=1`          | `$env:BLINKA_U2IF=1`   |
+| Linux      | `export BLINKA_MCP2221=1` | `export BLINKA_U2IF=1` |
+| Powershell | `$env:BLINKA_MCP2221=1`   | `$env:BLINKA_U2IF=1`   |
 
 ## Assigned Pico RP2040  I2C pins with U2IF
 
