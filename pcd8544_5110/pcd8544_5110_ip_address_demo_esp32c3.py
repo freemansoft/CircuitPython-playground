@@ -8,21 +8,33 @@ Libraries needed that must be copied to /lib
     adafruit_framebuf.mpy
 Fonts that must be copied to the root or the same directory as the script
     font5x8.bin must be acquired from from https://github.com/adafruit/Adafruit_CircuitPython_framebuf/blob/main/examples/font5x8.bin
+WiFi - this script never calls wifi.radio.connect(). CircuitPython auto-connects
+at boot from settings.toml on the board:
+    CIRCUITPY_WIFI_SSID = "your-network"
+    CIRCUITPY_WIFI_PASSWORD = "your-password"
+    CIRCUITPY_WEB_API_PASSWORD = "pick-a-password"
+                (opt - enables code.circuitpython.org web editor)
+settings.toml holds secrets - it is gitignored and never committed.
+ESP32-class chips only see 2.4 GHz networks.
 See below for pin assignments
 """
-import adafruit_pcd8544
 
+import ipaddress
+import time
+
+import adafruit_pcd8544
 import board
 import busio
 import digitalio
-import time
 import wifi
-import ipaddress
 
 print("Hello World!")
 
+
 #  TODO do font size math to make this work on other displays
-def display_ip_compressed(display, our_address, text_row, char_width=6, char_height=10):
+def display_ip_compressed(
+    display, our_address, text_row, char_width=6, char_height=10
+):
     """
     5x8 - font
     6x10 - pad one on the side and two on the bottom
@@ -51,7 +63,9 @@ def display_ip_compressed(display, our_address, text_row, char_width=6, char_hei
     display.show()
 
 
-def display_text(display, text, text_row, text_col, char_height=10, char_width=6):
+def display_text(
+    display, text, text_row, text_col, char_height=10, char_width=6
+):
     y_position = char_height * text_row
     display.text(text, char_width * text_col, y_position, 1)
 
